@@ -5,6 +5,12 @@
   button.title = "Start a new round and solve it; click again to stop";
   Object.assign(button.style, { position: "fixed", top: "12px", right: "12px", zIndex: "2147483647", padding: "10px 14px", background: "#273b29", color: "white", border: "1px solid white", borderRadius: "6px", cursor: "pointer", font: "14px sans-serif" });
   document.body.appendChild(button);
+  const targetInput = document.createElement("input");
+  Object.assign(targetInput, { type: "number", min: "3", max: "119", step: "0.1", placeholder: "Target s", title: "Target clear time in seconds; leave blank for default pace" });
+  Object.assign(targetInput.style, { position: "fixed", top: "12px", right: "150px", width: "80px", padding: "10px", zIndex: "2147483647" });
+  document.body.appendChild(targetInput);
+  let roundStartedAt = 0;
+  document.addEventListener("click", e => { const t = e.target instanceof Element && e.target.closest("button"); if (t && !t.disabled && ["Start challenge", "Start 120s round", "Play again", "New board"].includes(t.textContent.trim())) roundStartedAt = performance.now(); }, true);
   let running = false;
   let cancelled = false;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -12,6 +18,8 @@
   document.addEventListener("click", e => { const target = e.target.closest("button"); if (e.isTrusted && target?.textContent.trim() === "Start challenge" && !target.disabled) setTimeout(() => { if (!running) button.click(); }, 500); });
   button.addEventListener("click", async event => {
     if (running) { cancelled = true; button.textContent = "Stopping…"; return; }
+    const targetSeconds = targetInput.value === "" ? 0 : Number(targetInput.value);
+    if (targetInput.value !== "" && (!Number.isFinite(targetSeconds) || targetSeconds < 3 || targetSeconds > 119)) { alert("Enter a target from 3 to 119 seconds."); return; }
     running = true;
     cancelled = false;
     button.textContent = "Fruit Box: stop";
@@ -59,15 +67,16 @@
       await pause(50);
       for (const move of plan) {
         if (cancelled) break;
+        if (targetSeconds && move === plan[plan.length - 1]) { while (!cancelled && performance.now() < roundStartedAt + targetSeconds * 1000 + 120) await pause(Math.min(50, Math.max(1, roundStartedAt + targetSeconds * 1000 + 120 - performance.now()))); if (cancelled) break; }
         const s = move.selection, r = element.getBoundingClientRect();
         const k = Object.keys(element).find(x => x.startsWith("__reactProps"));
         const event = (col, row) => ({ clientX: r.left + col * r.width / 17, clientY: r.top + row * r.height / 10, pointerId: 1, currentTarget: { setPointerCapture() {} } });
         element[k].onPointerDown(event(s.left + 0.1, s.top + 0.1));
-        await pause(12.5);
+        await pause(targetSeconds ? 4 : 12.5);
         element[k].onPointerMove(event(s.right - 0.1, s.bottom - 0.1));
-        await pause(12.5);
+        await pause(targetSeconds ? 4 : 12.5);
         element[k].onPointerUp(event(s.right - 0.1, s.bottom - 0.1));
-        await pause(12.5);
+        await pause(targetSeconds ? 4 : 12.5);
       }
       if (cancelled) gameButton("Pause")?.click();
       button.textContent = cancelled ? "Fruit Box: stopped" : "Fruit Box: done";
