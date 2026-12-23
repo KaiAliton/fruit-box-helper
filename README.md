@@ -17,6 +17,8 @@ The helper uses React internals and may break if the site changes. Score submiss
 
 ## Target time
 
-Enter a target clear time in seconds (3 to 119) in the field next to the solve button before starting a round or challenge. Leave it blank for the default pace.
+Enter a target clear time in seconds (1 to 119) in the field next to the solve button before starting a round or challenge. Leave it blank for the default pace.
 
 The helper waits before the final move to approach the target. Actual clear time can differ because of browser timing, game updates, device performance, or a target too short for the moves to finish.
+
+In three local Edge tests, a 1-second target cleared 170/170 in 1.6–1.7 seconds. Very short targets are not guaranteed.
